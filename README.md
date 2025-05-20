@@ -25,3 +25,9 @@ Le projet est diffusé sous licence Creative Commons Attribution-NonCommercial-S
 
 ## Project status
 En cours
+
+
+
+
+### Notes
+pip install -r requirements.txt
