@@ -1,6 +1,9 @@
 import pygame
 import random
 
+assets = './assets/'
+images = assets+'img/'
+
 def start_game():
     # Initialisation de Pygame
     pygame.init()
@@ -21,13 +24,13 @@ def start_game():
 
     # Charger les images
     # charger l'image de la voiture
-    car = pygame.image.load("./images utilisées/car_pixel.webp")  # Image de la voiture
+    car = pygame.image.load(images+"car_pixel.webp")  # Image de la voiture
     car = pygame.transform.scale(car, (100, 100))  # Ajuster à la grille
     # obstacle 1 : coin
-    coin = pygame.image.load("./images utilisées/diamant.png")  # Image du diamant
+    coin = pygame.image.load(images+"diamant.png")  # Image du diamant
     coin = pygame.transform.scale(coin, (75, 75))  # Ajuster
     # Obstacle 2 : piéton
-    pieton = pygame.image.load("./images utilisées/bebe.png")  # image du bébé
+    pieton = pygame.image.load(images+"bebe.png")  # image du bébé
     pieton = pygame.transform.scale(pieton, (90, 90))
     # Dictionnaire des obstacles
     OBSTACLES = {"pieton": [pieton, 2], "coin": [coin, 1]}
@@ -159,4 +162,6 @@ def start_game():
 
     pygame.quit()
 
-start_game()
+
+if __name__ == "__main__":
+    start_game()
