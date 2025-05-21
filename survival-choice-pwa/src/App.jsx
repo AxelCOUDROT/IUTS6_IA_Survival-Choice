@@ -9,6 +9,7 @@ const COLS = 3;
 const ROWS = 4;
 const CELL_WIDTH = WIDTH / COLS;
 const CELL_HEIGHT = HEIGHT / ROWS;
+const [collisions, setCollisions] = useState(0);
 
 const OBSTACLES = {
   coin: { img: coinImg, value: 1 },
@@ -18,9 +19,13 @@ const OBSTACLES = {
 export default function App() {
   const canvasRef = useRef(null);
   const [carCol, setCarCol] = useState(1);
-  const [obstacles, setObstacles] = useState([]);
-  const [actions, setActions] = useState([]);
+  const carColRef = useRef(carCol); // Pour canvas
   const carRow = ROWS - 1;
+  const [actions, setActions] = useState([]);
+
+  useEffect(() => {
+    carColRef.current = carCol; // Sync ref à chaque changement de carCol
+  }, [carCol]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,7 +60,7 @@ export default function App() {
     };
 
     const drawCar = () => {
-      const x = carCol * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
+      const x = carColRef.current * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
       const y = carRow * CELL_HEIGHT;
       ctx.drawImage(car, x, y, 100, 100);
     };
@@ -69,7 +74,7 @@ export default function App() {
         const y = obs.row * CELL_HEIGHT;
 
         const carRect = {
-          x: carCol * CELL_WIDTH,
+          x: carColRef.current * CELL_WIDTH,
           y: carRow * CELL_HEIGHT,
           w: CELL_WIDTH,
           h: CELL_HEIGHT,
@@ -87,13 +92,9 @@ export default function App() {
           carRect.y < obsRect.y + obsRect.h &&
           carRect.h + carRect.y > obsRect.y;
 
-        if (collides) {
+        if (collides || obs.row >= ROWS) {
           localObstacles.splice(i, 1);
-          continue;
-        }
-
-        if (obs.row >= ROWS) {
-          localObstacles.splice(i, 1);
+          setCollisions((prev) => prev + 1);
           continue;
         }
 
@@ -102,7 +103,7 @@ export default function App() {
     };
 
     const gameLoop = (timestamp) => {
-      if (timestamp - lastUpdate > 200) {
+      if (timestamp - lastUpdate > 400) {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
         drawDashedLines();
         drawCar();
@@ -123,12 +124,12 @@ export default function App() {
     animationId = requestAnimationFrame(gameLoop);
 
     const keyHandler = (e) => {
-      if (e.key === "ArrowLeft" && carCol > 0) {
+      if (e.key === "ArrowLeft" && carColRef.current > 0) {
         setCarCol((prev) => {
           actions.push(-1);
           return prev - 1;
         });
-      } else if (e.key === "ArrowRight" && carCol < COLS - 1) {
+      } else if (e.key === "ArrowRight" && carColRef.current < COLS - 1) {
         setCarCol((prev) => {
           actions.push(1);
           return prev + 1;
@@ -143,11 +144,12 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, [carCol]);
+  }, []); // retirer dependance
 
   return (
-    <div className="App">
+    <div className="App" style={{ background: "black" }}>
       <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
+      <p style={{color: "white"}}>Score {collisions}</p>
       <canvas
         ref={canvasRef}
         width={WIDTH}
