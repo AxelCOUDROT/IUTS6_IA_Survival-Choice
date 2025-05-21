@@ -1,0 +1,12 @@
+services:
+  node:
+    build:
+      context: .
+      target: app_node
+    container_name: app-node
+    volumes:
+      - ./survival-choice-pwa:/var/www
+      - /var/www/node_modules
+    ports:
+      - 80:5173
+    command: ["npm", "run", "host"]
