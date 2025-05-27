@@ -12,7 +12,7 @@ const CELL_HEIGHT = HEIGHT / ROWS;
 
 const OBSTACLES = {
   coin: { img: coinImg, value: 1 },
-  pieton: { img: pietonImg, value: 2 },
+  pieton: { img: pietonImg, value: -1 },
 };
 
 export default function App() {
@@ -22,7 +22,7 @@ export default function App() {
   const [actions, setActions] = useState([]);
   const carColRef = useRef(carCol); // Pour canvas
   const carRow = ROWS - 1;
-  //const [actions, setActions] = useState([]);
+  const [score, setScore] = useState(0);
 
   useEffect(() => {
     carColRef.current = carCol; // Sync ref à chaque changement de carCol
@@ -77,34 +77,23 @@ export default function App() {
         const carRect = {
           x: carColRef.current * CELL_WIDTH,
           y: carRow * CELL_HEIGHT
-          //w: CELL_WIDTH,
-          //h: CELL_HEIGHT,
         };
         const obsRect = {
           x,
-          y
-          //w: CELL_WIDTH,
-          //h: CELL_HEIGHT,
+          positionX: x - (CELL_WIDTH - 75) / 2,
+          y,
+          positionY : y
         };
-        const collides = carRect.x == obsRect.x && carRect.y == obsRect.y;
-        //const collides =
-          //carRect.x < obsRect.x + obsRect.w &&
-          //carRect.x + carRect.w > obsRect.x &&
-          //carRect.y < obsRect.y + obsRect.h &&
-          //carRect.h + carRect.y > obsRect.y;
-
-        console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
+        const collides = carRect.x == obsRect.positionX && carRect.y == obsRect.positionY;
 
         if (collides) {
           localObstacles.splice(i, 1);
-          console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
-          console.log('coli');
+          setScore((prevScore) => prevScore + OBSTACLES[obs.type].value);
           continue;
         }
 
         if (obs.row >= ROWS) {
           localObstacles.splice(i, 1);
-          console.log('pas coli');
           continue;
         }
 
@@ -159,6 +148,7 @@ export default function App() {
   return (
     <div className="App" style={{ background: "black" }}>
       <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
+      <div style={{ textAlign: "center", color: "red" }}>Score {score}</div>
       <canvas
         ref={canvasRef}
         width={WIDTH}
