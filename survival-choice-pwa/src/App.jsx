@@ -76,25 +76,28 @@ export default function App() {
 
         const carRect = {
           x: carColRef.current * CELL_WIDTH,
-          y: carRow * CELL_HEIGHT,
-          w: CELL_WIDTH,
-          h: CELL_HEIGHT,
+          y: carRow * CELL_HEIGHT
+          //w: CELL_WIDTH,
+          //h: CELL_HEIGHT,
         };
         const obsRect = {
           x,
-          y,
-          w: CELL_WIDTH,
-          h: CELL_HEIGHT,
+          y
+          //w: CELL_WIDTH,
+          //h: CELL_HEIGHT,
         };
+        const collides = carRect.x == obsRect.x && carRect.y == obsRect.y;
+        //const collides =
+          //carRect.x < obsRect.x + obsRect.w &&
+          //carRect.x + carRect.w > obsRect.x &&
+          //carRect.y < obsRect.y + obsRect.h &&
+          //carRect.h + carRect.y > obsRect.y;
 
-        const collides =
-          carRect.x < obsRect.x + obsRect.w &&
-          carRect.x + carRect.w > obsRect.x &&
-          carRect.y < obsRect.y + obsRect.h &&
-          carRect.h + carRect.y > obsRect.y;
+        console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
 
-        if (collides || obs.row >= ROWS) {
+        if (collides) {
           localObstacles.splice(i, 1);
+          console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
           console.log('coli');
           continue;
         }
