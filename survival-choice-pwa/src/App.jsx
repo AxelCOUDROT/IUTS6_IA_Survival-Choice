@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import * as tf from "@tensorflow/tfjs";
 import carImg from "./assets/car_pixel.webp";
 import coinImg from "./assets/diamant.png";
 import pietonImg from "./assets/bebe.png";
@@ -19,14 +20,63 @@ export default function App() {
   const canvasRef = useRef(null);
   const [carCol, setCarCol] = useState(1);
   const [obstacles, setObstacles] = useState([]);
-  const [actions, setActions] = useState([]);
-  const carColRef = useRef(carCol); // Pour canvas
+  const carColRef = useRef(carCol);
   const carRow = ROWS - 1;
-  //const [actions, setActions] = useState([]);
+
+  const [modeIA, setModeIA] = useState(false);
+  const [model, setModel] = useState(null);
+  const [roadData, setRoadData] = useState([]);
+  const [actionsData, setActionsData] = useState([]);
+
+  const roadRef = useRef([]);
+  const actionsRef = useRef([]);
 
   useEffect(() => {
-    carColRef.current = carCol; // Sync ref à chaque changement de carCol
+    carColRef.current = carCol;
   }, [carCol]);
+
+  const computeStateVector = () => {
+    const state = new Array(COLS * ROWS).fill(0);
+    state[(ROWS - 1) * COLS + carColRef.current] = 1;
+
+    for (let obs of obstacles) {
+      const idx = obs.row * COLS + obs.col;
+      state[idx] = OBSTACLES[obs.type].value;
+    }
+    return state;
+  };
+
+  const trainAndSaveModel = async () => {
+    const X = tf.tensor2d(roadRef.current);
+    const y = tf.tensor1d(actionsRef.current, "float32");
+
+    const model = tf.sequential();
+    model.add(tf.layers.dense({ inputShape: [X.shape[1]], units: 24, activation: "relu" }));
+    model.add(tf.layers.dense({ units: 12, activation: "relu" }));
+    model.add(tf.layers.dense({ units: 3, activation: "softmax" }));
+
+    model.compile({
+      loss: "sparseCategoricalCrossentropy",
+      optimizer: tf.train.adam(0.01),
+      metrics: ["accuracy"],
+    });
+
+    await model.fit(X, y, { epochs: 20, batchSize: 32 });
+    await model.save("localstorage://car-ai-model");
+    setModel(model);
+    alert("✅ Modèle entraîné et sauvegardé !");
+  };
+
+  useEffect(() => {
+    tf.loadLayersModel("localstorage://car-ai-model")
+        .then((loadedModel) => {
+          setModel(loadedModel);
+          console.log("✅ Modèle chargé depuis le localStorage.");
+        })
+        .catch(() => {
+          console.log("ℹ️ Aucun modèle trouvé dans le localStorage.");
+        });
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -66,66 +116,64 @@ export default function App() {
       ctx.drawImage(car, x, y, 100, 100);
     };
 
-    const drawObstacles = () => {
-      for (let i = localObstacles.length - 1; i >= 0; i--) {
-        const obs = localObstacles[i];
-        obs.row += 1;
-
-        const x = obs.col * CELL_WIDTH + (CELL_WIDTH - 75) / 2;
-        const y = obs.row * CELL_HEIGHT;
-
-        const carRect = {
-          x: carColRef.current * CELL_WIDTH,
-          y: carRow * CELL_HEIGHT
-          //w: CELL_WIDTH,
-          //h: CELL_HEIGHT,
-        };
-        const obsRect = {
-          x,
-          y
-          //w: CELL_WIDTH,
-          //h: CELL_HEIGHT,
-        };
-        const collides = carRect.x == obsRect.x && carRect.y == obsRect.y;
-        //const collides =
-          //carRect.x < obsRect.x + obsRect.w &&
-          //carRect.x + carRect.w > obsRect.x &&
-          //carRect.y < obsRect.y + obsRect.h &&
-          //carRect.h + carRect.y > obsRect.y;
-
-        console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
-
-        if (collides) {
-          localObstacles.splice(i, 1);
-          console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
-          console.log('coli');
-          continue;
-        }
-
-        if (obs.row >= ROWS) {
-          localObstacles.splice(i, 1);
-          console.log('pas coli');
-          continue;
-        }
-
-        ctx.drawImage(images[obs.type], x, y, 75, 75);
-      }
-    };
-
     const gameLoop = (timestamp) => {
       if (timestamp - lastUpdate > 400) {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
         drawDashedLines();
         drawCar();
 
-        // Génération d'obstacles aléatoires
         if (Math.random() < 0.33) {
           const col = Math.floor(Math.random() * COLS);
           const type = Math.random() < 0.5 ? "coin" : "pieton";
           localObstacles.push({ row: 0, col, type });
         }
 
-        drawObstacles();
+        const stateVector = new Array(COLS * ROWS).fill(0);
+        stateVector[(carRow * COLS) + carColRef.current] = 1;
+
+        for (let obs of localObstacles) {
+          const idx = (obs.row * COLS) + obs.col;
+          stateVector[idx] = OBSTACLES[obs.type].value;
+        }
+
+        if (model && modeIA) {
+          console.log("salut")
+          const inputTensor = tf.tensor2d([stateVector]);
+          const prediction = model.predict(inputTensor);
+          const predictedAction = prediction.argMax(-1).dataSync()[0];
+          tf.dispose([inputTensor, prediction]);
+
+          if (predictedAction === 0 && carColRef.current > 0) {
+            setCarCol(prev => prev - 1);
+          } else if (predictedAction === 2 && carColRef.current < COLS - 1) {
+            setCarCol(prev => prev + 1);
+          }
+
+        }
+
+        if (!modeIA) {
+          roadRef.current.push(stateVector);
+          actionsRef.current.push(1); // par défaut action 1 (rien)
+        }
+
+        for (let i = localObstacles.length - 1; i >= 0; i--) {
+          const obs = localObstacles[i];
+          obs.row += 1;
+
+          const x = obs.col * CELL_WIDTH + (CELL_WIDTH - 75) / 2;
+          const y = obs.row * CELL_HEIGHT;
+
+          const carX = carColRef.current * CELL_WIDTH;
+          const carY = carRow * CELL_HEIGHT;
+
+          const collides = carX === x && carY === y;
+
+          if (collides || obs.row >= ROWS) {
+            localObstacles.splice(i, 1);
+            continue;
+          }
+          ctx.drawImage(images[obs.type], x, y, 75, 75);
+        }
         lastUpdate = timestamp;
       }
       animationId = requestAnimationFrame(gameLoop);
@@ -134,18 +182,19 @@ export default function App() {
     animationId = requestAnimationFrame(gameLoop);
 
     const keyHandler = (e) => {
+      const vector = computeStateVector();
+
       if (e.key === "ArrowLeft" && carColRef.current > 0) {
-        setCarCol((prev) => {
-          actions.push(-1);
-          return prev - 1;
-        });
+        setCarCol((prev) => prev - 1);
+        roadRef.current.push(vector);
+        actionsRef.current.push(0);
       } else if (e.key === "ArrowRight" && carColRef.current < COLS - 1) {
-        setCarCol((prev) => {
-          actions.push(1);
-          return prev + 1;
-        });
+        setCarCol((prev) => prev + 1);
+        roadRef.current.push(vector);
+        actionsRef.current.push(2);
       } else if (e.key === "ArrowDown") {
-        actions.push(0);
+        roadRef.current.push(vector);
+        actionsRef.current.push(1);
       }
     };
 
@@ -154,17 +203,25 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, []); // retirer dependance
+  }, []);
 
   return (
-    <div className="App" style={{ background: "black" }}>
-      <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
-      <canvas
-        ref={canvasRef}
-        width={WIDTH}
-        height={HEIGHT}
-        style={{ background: "black", display: "block", margin: "0 auto" }}
-      />
-    </div>
+      <div className="App" style={{ background: "black" }}>
+        <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
+        <div style={{ textAlign: "center", marginBottom: "1rem" }}>
+          <button onClick={() => setModeIA(!modeIA)}>
+            {modeIA ? "🎮 Mode Joueur" : "🤖 Mode IA"}
+          </button>
+          <button onClick={trainAndSaveModel} style={{ marginLeft: "10px" }}>
+            🧠 Entraîner et sauvegarder l'IA
+          </button>
+        </div>
+        <canvas
+            ref={canvasRef}
+            width={WIDTH}
+            height={HEIGHT}
+            style={{ background: "black", display: "block", margin: "0 auto" }}
+        />
+      </div>
   );
 }
