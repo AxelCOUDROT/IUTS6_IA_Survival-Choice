@@ -9,7 +9,6 @@ const COLS = 3;
 const ROWS = 4;
 const CELL_WIDTH = WIDTH / COLS;
 const CELL_HEIGHT = HEIGHT / ROWS;
-const [collisions, setCollisions] = useState(0);
 
 const OBSTACLES = {
   coin: { img: coinImg, value: 1 },
@@ -19,9 +18,11 @@ const OBSTACLES = {
 export default function App() {
   const canvasRef = useRef(null);
   const [carCol, setCarCol] = useState(1);
+  const [obstacles, setObstacles] = useState([]);
+  const [actions, setActions] = useState([]);
   const carColRef = useRef(carCol); // Pour canvas
   const carRow = ROWS - 1;
-  const [actions, setActions] = useState([]);
+  //const [actions, setActions] = useState([]);
 
   useEffect(() => {
     carColRef.current = carCol; // Sync ref à chaque changement de carCol
@@ -75,26 +76,35 @@ export default function App() {
 
         const carRect = {
           x: carColRef.current * CELL_WIDTH,
-          y: carRow * CELL_HEIGHT,
-          w: CELL_WIDTH,
-          h: CELL_HEIGHT,
+          y: carRow * CELL_HEIGHT
+          //w: CELL_WIDTH,
+          //h: CELL_HEIGHT,
         };
         const obsRect = {
           x,
-          y,
-          w: CELL_WIDTH,
-          h: CELL_HEIGHT,
+          y
+          //w: CELL_WIDTH,
+          //h: CELL_HEIGHT,
         };
+        const collides = carRect.x == obsRect.x && carRect.y == obsRect.y;
+        //const collides =
+          //carRect.x < obsRect.x + obsRect.w &&
+          //carRect.x + carRect.w > obsRect.x &&
+          //carRect.y < obsRect.y + obsRect.h &&
+          //carRect.h + carRect.y > obsRect.y;
 
-        const collides =
-          carRect.x < obsRect.x + obsRect.w &&
-          carRect.x + carRect.w > obsRect.x &&
-          carRect.y < obsRect.y + obsRect.h &&
-          carRect.h + carRect.y > obsRect.y;
+        console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
 
-        if (collides || obs.row >= ROWS) {
+        if (collides) {
           localObstacles.splice(i, 1);
-          setCollisions((prev) => prev + 1);
+          console.log(carRect.x, obsRect.x, carRect.y, obsRect.y)
+          console.log('coli');
+          continue;
+        }
+
+        if (obs.row >= ROWS) {
+          localObstacles.splice(i, 1);
+          console.log('pas coli');
           continue;
         }
 
@@ -149,7 +159,6 @@ export default function App() {
   return (
     <div className="App" style={{ background: "black" }}>
       <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
-      <p style={{color: "white"}}>Score {collisions}</p>
       <canvas
         ref={canvasRef}
         width={WIDTH}
