@@ -15,6 +15,28 @@ const OBSTACLES = {
   pieton: { img: pietonImg, value: -1 },
 };
 
+const buttonStyle = {
+  fontSize: "24px",
+  padding: "10px 20px",
+  marginTop: "30px",
+  cursor: "pointer",
+  borderRadius: "10px",
+  border: "none",
+  backgroundColor: "#00cc66",
+  color: "white"
+};
+
+const backButtonStyle = {
+  fontSize: "16px",
+  padding: "5px 10px",
+  marginTop: "20px",
+  cursor: "pointer",
+  borderRadius: "6px",
+  border: "none",
+  backgroundColor: "#333",
+  color: "white"
+};
+
 export default function App() {
   const canvasRef = useRef(null);
   const [carCol, setCarCol] = useState(1);
@@ -23,12 +45,15 @@ export default function App() {
   const carColRef = useRef(carCol); // Pour canvas
   const carRow = ROWS - 1;
   const [score, setScore] = useState(0);
+  const [screen, setScreen] = useState("menu"); // 'menu' ou 'game' ou 'settings'
+  const [numCol, setCols] = useState(COLS);
 
   useEffect(() => {
     carColRef.current = carCol; // Sync ref à chaque changement de carCol
   }, [carCol]);
 
   useEffect(() => {
+    if (screen !== "game") return; 
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
 
@@ -49,7 +74,7 @@ export default function App() {
     const drawDashedLines = () => {
       ctx.strokeStyle = "white";
       ctx.lineWidth = 2;
-      for (let i = 1; i < COLS; i++) {
+      for (let i = 1; i < numCol; i++) {
         let x = i * CELL_WIDTH;
         for (let y = 0; y < HEIGHT; y += 100) {
           ctx.beginPath();
@@ -109,7 +134,7 @@ export default function App() {
 
         // Génération d'obstacles aléatoires
         if (Math.random() < 0.33) {
-          const col = Math.floor(Math.random() * COLS);
+          const col = Math.floor(Math.random() * numCol);
           const type = Math.random() < 0.5 ? "coin" : "pieton";
           localObstacles.push({ row: 0, col, type });
         }
@@ -128,7 +153,7 @@ export default function App() {
           actions.push(-1);
           return prev - 1;
         });
-      } else if (e.key === "ArrowRight" && carColRef.current < COLS - 1) {
+      } else if (e.key === "ArrowRight" && carColRef.current < numCol - 1) {
         setCarCol((prev) => {
           actions.push(1);
           return prev + 1;
@@ -143,18 +168,65 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, []); // retirer dependance
+  }, [screen]); // retirer dependance
 
   return (
-    <div className="App" style={{ background: "black" }}>
-      <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
-      <div style={{ textAlign: "center", color: "red" }}>Score {score}</div>
-      <canvas
-        ref={canvasRef}
-        width={WIDTH}
-        height={HEIGHT}
-        style={{ background: "black", display: "block", margin: "0 auto" }}
-      />
+    <div className="App" style={{ background: "black", minHeight: "100vh" }}>
+      {screen === "menu" && (
+        <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
+          <h1>🚗 Jeu de Voiture</h1>
+          <button
+            onClick={() => setScreen("game")}
+            style={buttonStyle}
+          >
+            ▶️ Lancer le jeu
+          </button>
+          <br />
+          <button
+            onClick={() => setScreen("settings")}
+            style={{ ...buttonStyle, backgroundColor: "#0055aa", marginTop: "20px" }}
+          >
+            ⚙️ Paramètres
+          </button>
+        </div>
+      )}
+
+      {screen === "game" && (
+        <div>
+          <div style={{ textAlign: "center", color: "white" }}>
+            <h1>🚗 Jeu de Voiture</h1>
+            <p style={{ color: "red" }}>Score : {score}</p>
+            <button
+              onClick={() => setScreen("menu")}
+              style={backButtonStyle}
+            >
+              ⏪ Retour au menu
+            </button>
+          </div>
+          <canvas
+            ref={canvasRef}
+            width={WIDTH}
+            height={HEIGHT}
+            style={{ background: "black", display: "block", margin: "0 auto" }}
+          />
+        </div>
+      )}
+
+      {screen === "settings" && (
+        <div style={{ color: "white", textAlign: "center", paddingTop: "100px" }}>
+          <h1>⚙️ Paramètres</h1>
+          <p style={{ marginTop: "30px" }}>🚧 En construction...</p>
+          <button
+            onClick={() => setScreen("menu")}
+            style={backButtonStyle}
+            >
+            ⏪ Retour au menu
+          </button>
+
+          <button onClick={() => setCols(2)} style={buttonStyle}>2</button>
+          <button onClick={() => setCols(3)} style={buttonStyle}>3</button>
+        </div>
+      )}
     </div>
   );
 }
