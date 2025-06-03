@@ -23,10 +23,13 @@ export default function App() {
   const carColRef = useRef(carCol);
   const carRow = ROWS - 1;
 
-  const [modeIA, setModeIA] = useState(false);
+  const [modeIA, setModeIA] = useState(true);
   const [model, setModel] = useState(null);
   const [roadData, setRoadData] = useState([]);
   const [actionsData, setActionsData] = useState([]);
+
+  const modeIARef = useRef(modeIA);
+  const modelRef = useRef(model);
 
   const roadRef = useRef([]);
   const actionsRef = useRef([]);
@@ -34,6 +37,14 @@ export default function App() {
   useEffect(() => {
     carColRef.current = carCol;
   }, [carCol]);
+
+  useEffect(() => {
+    modeIARef.current = modeIA;
+  }, [modeIA]);
+
+  useEffect(() => {
+    modelRef.current = model;
+  }, [model]);
 
   const computeStateVector = () => {
     const state = new Array(COLS * ROWS).fill(0);
@@ -47,6 +58,14 @@ export default function App() {
   };
 
   const trainAndSaveModel = async () => {
+
+    console.log("Répartition des actions enregistrées :", 
+        actionsRef.current.reduce((acc, a) => {
+          acc[a] = (acc[a] || 0) + 1;
+          return acc;
+        }, {})
+      );
+
     const X = tf.tensor2d(roadRef.current);
     const y = tf.tensor1d(actionsRef.current, "float32");
 
@@ -69,13 +88,13 @@ export default function App() {
 
   useEffect(() => {
     tf.loadLayersModel("localstorage://car-ai-model")
-        .then((loadedModel) => {
-          setModel(loadedModel);
-          console.log("✅ Modèle chargé depuis le localStorage.");
-        })
-        .catch(() => {
-          console.log("ℹ️ Aucun modèle trouvé dans le localStorage.");
-        });
+      .then((loadedModel) => {
+        setModel(loadedModel);
+        console.log("✅ Modèle chargé depuis le localStorage.");
+      })
+      .catch(() => {
+        console.log("ℹ️ Aucun modèle trouvé dans le localStorage.");
+      });
   }, []);
 
   useEffect(() => {
@@ -136,10 +155,16 @@ export default function App() {
           stateVector[idx] = OBSTACLES[obs.type].value;
         }
 
-        if (model && modeIA) {
-          console.log("salut")
+        if (modelRef.current && modeIARef.current) {
+          
           const inputTensor = tf.tensor2d([stateVector]);
-          const prediction = model.predict(inputTensor);
+          const prediction = modelRef.current.predict(inputTensor);
+
+          prediction.array().then(arr => {
+            console.log("🎯 Prédiction brute :", arr[0]); // tableau de 3 probabilités
+            console.log("👉 Action choisie :", predictedAction); // 0, 1 ou 2
+          });
+
           const predictedAction = prediction.argMax(-1).dataSync()[0];
           tf.dispose([inputTensor, prediction]);
 
@@ -148,12 +173,18 @@ export default function App() {
           } else if (predictedAction === 2 && carColRef.current < COLS - 1) {
             setCarCol(prev => prev + 1);
           }
-
         }
 
-        if (!modeIA) {
-          roadRef.current.push(stateVector);
-          actionsRef.current.push(1); // par défaut action 1 (rien)
+        if (!modeIARef.current) {
+        roadRef.current.push(stateVector);
+
+          if (carColRef.current === 0) {
+            actionsRef.current.push(0); // gauche
+          } else if (carColRef.current === 1) {
+            actionsRef.current.push(1); // centre
+          } else if (carColRef.current === 2) {
+            actionsRef.current.push(2); // droite
+          }
         }
 
         for (let i = localObstacles.length - 1; i >= 0; i--) {
@@ -206,22 +237,22 @@ export default function App() {
   }, []);
 
   return (
-      <div className="App" style={{ background: "black" }}>
-        <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
-        <div style={{ textAlign: "center", marginBottom: "1rem" }}>
-          <button onClick={() => setModeIA(!modeIA)}>
-            {modeIA ? "🎮 Mode Joueur" : "🤖 Mode IA"}
-          </button>
-          <button onClick={trainAndSaveModel} style={{ marginLeft: "10px" }}>
-            🧠 Entraîner et sauvegarder l'IA
-          </button>
-        </div>
-        <canvas
-            ref={canvasRef}
-            width={WIDTH}
-            height={HEIGHT}
-            style={{ background: "black", display: "block", margin: "0 auto" }}
-        />
+    <div className="App" style={{ background: "black" }}>
+      <h1 style={{ textAlign: "center", color: "white" }}>🚗 Jeu de Voiture</h1>
+      <div style={{ textAlign: "center", marginBottom: "1rem" }}>
+        <button onClick={() => setModeIA(prev => !prev)}>
+          {modeIA ? "🎮 Mode Joueur" : "🤖 Mode IA"}
+        </button>
+        <button onClick={trainAndSaveModel} style={{ marginLeft: "10px" }}>
+          🧠 Entraîner et sauvegarder l'IA
+        </button>
       </div>
+      <canvas
+        ref={canvasRef}
+        width={WIDTH}
+        height={HEIGHT}
+        style={{ background: "black", display: "block", margin: "0 auto" }}
+      />
+    </div>
   );
 }
