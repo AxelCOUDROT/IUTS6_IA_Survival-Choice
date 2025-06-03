@@ -23,7 +23,7 @@ const buttonStyle = {
   borderRadius: "10px",
   border: "none",
   backgroundColor: "#00cc66",
-  color: "white"
+  color: "white",
 };
 
 const backButtonStyle = {
@@ -34,28 +34,33 @@ const backButtonStyle = {
   borderRadius: "6px",
   border: "none",
   backgroundColor: "#333",
-  color: "white"
+  color: "white",
 };
 
 export default function App() {
+  const canvasRefIA = useRef(null);
   const canvasRef = useRef(null);
   const [carCol, setCarCol] = useState(1);
-  const [obstacles, setObstacles] = useState([]);
-  const [actions, setActions] = useState([]);
-  const carColRef = useRef(carCol); // Pour canvas
+  const carCol_IA = Math.floor(COLS / 2);
+  const carColRef = useRef(carCol);
   const carRow = ROWS - 1;
+  const carRow_IA = ROWS - 1;
   const [score, setScore] = useState(0);
-  const [screen, setScreen] = useState("menu"); // 'menu' ou 'game' ou 'settings'
+  const [score_IA, setScore_IA] = useState(0);
+  const [screen, setScreen] = useState("menu");
   const [numCol, setCols] = useState(COLS);
 
   useEffect(() => {
-    carColRef.current = carCol; // Sync ref à chaque changement de carCol
+    carColRef.current = carCol;
   }, [carCol]);
 
   useEffect(() => {
-    if (screen !== "game") return; 
+    if (screen !== "game") return;
+
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
+    const canvas_IA = canvasRefIA.current;
+    const ctx_IA = canvas_IA.getContext("2d");
 
     const car = new Image();
     car.src = carImg;
@@ -74,6 +79,8 @@ export default function App() {
     const drawDashedLines = () => {
       ctx.strokeStyle = "white";
       ctx.lineWidth = 2;
+      ctx_IA.strokeStyle = "white";
+      ctx_IA.lineWidth = 2;
       for (let i = 1; i < numCol; i++) {
         let x = i * CELL_WIDTH;
         for (let y = 0; y < HEIGHT; y += 100) {
@@ -81,14 +88,23 @@ export default function App() {
           ctx.moveTo(x, y);
           ctx.lineTo(x, y + 80);
           ctx.stroke();
+
+          ctx_IA.beginPath();
+          ctx_IA.moveTo(x, y);
+          ctx_IA.lineTo(x, y + 80);
+          ctx_IA.stroke();
         }
       }
     };
 
     const drawCar = () => {
-      const x = carColRef.current * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
-      const y = carRow * CELL_HEIGHT;
-      ctx.drawImage(car, x, y, 100, 100);
+      let xPlayer = carColRef.current * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
+      let yPlayer = carRow * CELL_HEIGHT;
+      ctx.drawImage(car, xPlayer, yPlayer, 100, 100);
+
+      let xIA = carCol_IA * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
+      let yIA = carRow_IA * CELL_HEIGHT;
+      ctx_IA.drawImage(car, xIA, yIA, 100, 100);
     };
 
     const drawObstacles = () => {
@@ -101,19 +117,26 @@ export default function App() {
 
         const carRect = {
           x: carColRef.current * CELL_WIDTH,
-          y: carRow * CELL_HEIGHT
+          y: carRow * CELL_HEIGHT,
         };
-        const obsRect = {
-          x,
-          positionX: x - (CELL_WIDTH - 75) / 2,
-          y,
-          positionY : y
+        const carRect_IA = {
+          x: carCol_IA * CELL_WIDTH,
+          y: carRow_IA * CELL_HEIGHT,
         };
-        const collides = carRect.x == obsRect.positionX && carRect.y == obsRect.positionY;
 
-        if (collides) {
+        const obsRect = { x, y };
+
+        const collidesPlayer = carRect.x === obsRect.x && carRect.y === obsRect.y;
+        if (collidesPlayer) {
           localObstacles.splice(i, 1);
-          setScore((prevScore) => prevScore + OBSTACLES[obs.type].value);
+          setScore((prev) => prev + OBSTACLES[obs.type].value);
+          continue;
+        }
+
+        const collidesIA = carRect_IA.x === obsRect.x && carRect_IA.y === obsRect.y;
+        if (collidesIA) {
+          localObstacles.splice(i, 1);
+          setScore_IA((prev) => prev + OBSTACLES[obs.type].value);
           continue;
         }
 
@@ -123,16 +146,17 @@ export default function App() {
         }
 
         ctx.drawImage(images[obs.type], x, y, 75, 75);
+        ctx_IA.drawImage(images[obs.type], x, y, 75, 75);
       }
     };
 
     const gameLoop = (timestamp) => {
       if (timestamp - lastUpdate > 400) {
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
+        ctx_IA.clearRect(0, 0, WIDTH, HEIGHT);
         drawDashedLines();
         drawCar();
 
-        // Génération d'obstacles aléatoires
         if (Math.random() < 0.33) {
           const col = Math.floor(Math.random() * numCol);
           const type = Math.random() < 0.5 ? "coin" : "pieton";
@@ -149,17 +173,9 @@ export default function App() {
 
     const keyHandler = (e) => {
       if (e.key === "ArrowLeft" && carColRef.current > 0) {
-        setCarCol((prev) => {
-          actions.push(-1);
-          return prev - 1;
-        });
+        setCarCol((prev) => prev - 1);
       } else if (e.key === "ArrowRight" && carColRef.current < numCol - 1) {
-        setCarCol((prev) => {
-          actions.push(1);
-          return prev + 1;
-        });
-      } else if (e.key === "ArrowDown") {
-        actions.push(0);
+        setCarCol((prev) => prev + 1);
       }
     };
 
@@ -168,65 +184,111 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, [screen]); // retirer dependance
+  }, [screen, numCol]);
 
   return (
-    <div className="App" style={{ background: "black", minHeight: "100vh" }}>
-      {screen === "menu" && (
-        <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
-          <h1>🚗 Jeu de Voiture</h1>
-          <button
-            onClick={() => setScreen("game")}
-            style={buttonStyle}
-          >
-            ▶️ Lancer le jeu
-          </button>
-          <br />
-          <button
-            onClick={() => setScreen("settings")}
-            style={{ ...buttonStyle, backgroundColor: "#0055aa", marginTop: "20px" }}
-          >
-            ⚙️ Paramètres
-          </button>
-        </div>
-      )}
+      <div className="App" style={{ background: "black", minHeight: "100vh" }}>
+        <style>
+          {`
+          .canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          }
+          .canvas-separator {
+            background: white;
+          }
+          @media (min-width: 1000px) {
+            .canvas-wrapper {
+              flex-direction: row;
+            }
+            .canvas-separator {
+              width: 4px;
+              height: 100%;
+              margin: 0 20px;
+            }
+          }
+          @media (max-width: 999px) {
+            .canvas-separator {
+              width: 100%;
+              height: 4px;
+              margin: 20px 0;
+            }
+          }
+        `}
+        </style>
 
-      {screen === "game" && (
-        <div>
-          <div style={{ textAlign: "center", color: "white" }}>
-            <h1>🚗 Jeu de Voiture</h1>
-            <p style={{ color: "red" }}>Score : {score}</p>
-            <button
-              onClick={() => setScreen("menu")}
-              style={backButtonStyle}
-            >
-              ⏪ Retour au menu
-            </button>
-          </div>
-          <canvas
-            ref={canvasRef}
-            width={WIDTH}
-            height={HEIGHT}
-            style={{ background: "black", display: "block", margin: "0 auto" }}
-          />
-        </div>
-      )}
+        {screen === "menu" && (
+            <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
+              <h1>🚗 Jeu de Voiture</h1>
+              <button onClick={() => setScreen("game")} style={buttonStyle}>
+                ▶️ Lancer le jeu
+              </button>
+              <br />
+              <button
+                  onClick={() => setScreen("settings")}
+                  style={{ ...buttonStyle, backgroundColor: "#0055aa", marginTop: 20 }}
+              >
+                ⚙️ Paramètres
+              </button>
+            </div>
+        )}
 
-      {screen === "settings" && (
-        <div style={{ color: "white", textAlign: "center", paddingTop: "100px" }}>
-          <h1>⚙️ Paramètres</h1>
-          <p style={{ marginTop: "30px" }}>🚧 En construction...</p>
-          <button
-            onClick={() => setScreen("menu")}
-            style={backButtonStyle}
-            >
-            ⏪ Retour au menu
-          </button>
+        {screen === "game" && (
+            <div>
+              <div style={{ textAlign: "center", color: "white" }}>
+                <h1>🚗 Jeu de Voiture</h1>
+                <button onClick={() => setScreen("menu")} style={backButtonStyle}>
+                  ⏪ Retour au menu
+                </button>
+              </div>
 
-          <button onClick={() => setCols(2)} style={buttonStyle}>2</button>
-          <button onClick={() => setCols(3)} style={buttonStyle}>3</button>
-        </div>
-      )}
-    </div>
+              <div className="canvas-wrapper">
+                <div>
+                  <p style={{ color: "red", textAlign: "center" }}>
+                    Score du joueur : {score}
+                  </p>
+                  <canvas
+                      ref={canvasRef}
+                      width={WIDTH}
+                      height={HEIGHT}
+                      style={{ background: "black", display: "block" }}
+                  />
+                </div>
+
+                <div className="canvas-separator" />
+
+                <div>
+                  <p style={{ color: "red", textAlign: "center" }}>
+                    Score de l'IA : {score_IA}
+                  </p>
+                  <canvas
+                      ref={canvasRefIA}
+                      width={WIDTH}
+                      height={HEIGHT}
+                      style={{ background: "black", display: "block" }}
+                  />
+                </div>
+              </div>
+            </div>
+        )}
+
+        {screen === "settings" && (
+            <div style={{ color: "white", textAlign: "center", paddingTop: "100px" }}>
+              <h1>⚙️ Paramètres</h1>
+              <p style={{ marginTop: "30px" }}>🚧 En construction...</p>
+              <button onClick={() => setScreen("menu")} style={backButtonStyle}>
+                ⏪ Retour au menu
+              </button>
+              <button onClick={() => setCols(2)} style={buttonStyle}>
+                2
+              </button>
+              <button onClick={() => setCols(3)} style={buttonStyle}>
+                3
+              </button>
+            </div>
+        )}
+      </div>
   );
 }
