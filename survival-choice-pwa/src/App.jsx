@@ -2,18 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import carImg from "./assets/car_pixel.webp";
 import coinImg from "./assets/diamant.png";
 import pietonImg from "./assets/bebe.png";
+import essenceImg from "./assets/essence.png";
+import flameImg from "./assets/flamme.png"
 
 const WIDTH = 750;
 const HEIGHT = 600;
 const COLS = 3;
 const ROWS = 4;
-const CELL_WIDTH = WIDTH / COLS;
 const CELL_HEIGHT = HEIGHT / ROWS;
-
-const OBSTACLES = {
-  coin: { img: coinImg, value: 1 },
-  pieton: { img: pietonImg, value: -1 },
-};
 
 const buttonStyle = {
   fontSize: "24px",
@@ -21,7 +17,6 @@ const buttonStyle = {
   marginTop: "30px",
   cursor: "pointer",
   borderRadius: "10px",
-  border: "none",
   backgroundColor: "#00cc66",
   color: "white"
 };
@@ -47,6 +42,14 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [screen, setScreen] = useState("menu"); // 'menu' ou 'game' ou 'settings'
   const [numCol, setCols] = useState(COLS);
+  const [theme, setTheme] = useState("black"); // 'white', 'dark', peut être plus (ex: rainbow?!)
+  const [sprites, setSprites] = useState("original") //original or new
+
+  const CELL_WIDTH = WIDTH / numCol;
+  const OBSTACLES = {
+    coin: { img: coinImg, value: 1 },
+    pieton: { img: pietonImg, value: -1 },
+  };
 
   useEffect(() => {
     carColRef.current = carCol; // Sync ref à chaque changement de carCol
@@ -64,15 +67,15 @@ export default function App() {
       coin: new Image(),
       pieton: new Image(),
     };
-    images.coin.src = coinImg;
-    images.pieton.src = pietonImg;
+    images.coin.src = sprites === "original" ? coinImg : essenceImg;
+    images.pieton.src = sprites === "original" ? pietonImg : flameImg; ;
 
     let animationId;
     let lastUpdate = 0;
     let localObstacles = [];
 
     const drawDashedLines = () => {
-      ctx.strokeStyle = "white";
+      ctx.strokeStyle = theme === "white" ? "black" : "white";
       ctx.lineWidth = 2;
       for (let i = 1; i < numCol; i++) {
         let x = i * CELL_WIDTH;
@@ -168,13 +171,13 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, [screen]); // retirer dependance
+  }, [screen, theme, sprites]);
 
   return (
-    <div className="App" style={{ background: "black", minHeight: "100vh" }}>
+    <div className="App" style={{ background: theme, minHeight: "100vh" }}>
       {screen === "menu" && (
         <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
-          <h1>🚗 Jeu de Voiture</h1>
+          <h1 style={{ color: theme === "white" ? "black" : "white" }}>🚗 Jeu de Voiture</h1>
           <button
             onClick={() => setScreen("game")}
             style={buttonStyle}
@@ -193,8 +196,8 @@ export default function App() {
 
       {screen === "game" && (
         <div>
-          <div style={{ textAlign: "center", color: "white" }}>
-            <h1>🚗 Jeu de Voiture</h1>
+          <div style={{ textAlign: "center", color: theme }}>
+            <h1 style={{ color: theme === "white" ? "black" : "white" }}>🚗 Jeu de Voiture</h1>
             <p style={{ color: "red" }}>Score : {score}</p>
             <button
               onClick={() => setScreen("menu")}
@@ -207,24 +210,42 @@ export default function App() {
             ref={canvasRef}
             width={WIDTH}
             height={HEIGHT}
-            style={{ background: "black", display: "block", margin: "0 auto" }}
+            style={{ background: theme, display: "block", margin: "0 auto" }}
           />
         </div>
       )}
 
       {screen === "settings" && (
-        <div style={{ color: "white", textAlign: "center", paddingTop: "100px" }}>
+        <div
+          style={{
+            color: theme === "white" ? "black" : "white",
+            textAlign: "center",
+            paddingTop: "100px",
+          }}
+        >
+      
           <h1>⚙️ Paramètres</h1>
-          <p style={{ marginTop: "30px" }}>🚧 En construction...</p>
-          <button
-            onClick={() => setScreen("menu")}
-            style={backButtonStyle}
-            >
-            ⏪ Retour au menu
-          </button>
-
-          <button onClick={() => setCols(2)} style={buttonStyle}>2</button>
-          <button onClick={() => setCols(3)} style={buttonStyle}>3</button>
+          <div style={{fontSize: "20px", margin: "10px"}}>Nombre de colonnes</div>
+          <button onClick={() => {
+            setCols(2);
+            <div>AAA</div>
+          }} style={{ buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px" }}>2 colonnes</button>
+          <button onClick={() => setCols(3)} style={{ buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px" }}>3 colonnes</button>
+          <div>
+            <p style={{margin: "10px"}}>Thême couleurs</p>
+            <div>
+              <button onClick={() => setTheme("white")} style={{ buttonStyle, backgroundColor: "white", borderBlockColor: "black", color: "black", marginInlineStart: "10px" }}>Clair</button>
+              <button onClick={() => setTheme("black")} style={{ buttonStyle, backgroundColor: "black", borderBlockColor: "white", color: "white", marginInlineStart: "10px" }}>Sombre</button>
+            </div>
+          </div>
+          <div>
+            <p>Theme SPRITE</p>
+            <div>
+              <button onClick={() => setSprites("original")} style={{ buttonStyle, backgroundColor: "green", color: "white", marginInlineStart: "10px" }}>Original</button>
+              <button onClick={() => setSprites("new")} style={{ buttonStyle, backgroundColor: "red", color: "white", marginInlineStart: "10px" }}>Autre</button>
+            </div>
+          </div>
+          <div><button onClick={() => setScreen("menu")} style={backButtonStyle}>⏪ Retour au menu</button></div>
         </div>
       )}
     </div>
