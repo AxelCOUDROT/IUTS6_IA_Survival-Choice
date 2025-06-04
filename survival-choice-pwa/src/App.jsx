@@ -203,37 +203,6 @@ export default function App() {
 
   return (
       <div className="App" style={{background: theme, minHeight: "100vh"}}>
-        <style>
-          {`
-          .canvas-wrapper {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-          }
-          .canvas-separator {
-            background: white;
-          }
-          @media (min-width: 1000px) {
-            .canvas-wrapper {
-              flex-direction: row;
-            }
-            .canvas-separator {
-              width: 4px;
-              height: 100%;
-              margin: 0 20px;
-            }
-          }
-          @media (max-width: 999px) {
-            .canvas-separator {
-              width: 100%;
-              height: 4px;
-              margin: 20px 0;
-            }
-          }
-        `}
-        </style>
-
         {screen === "menu" && (
             <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
               <h1>🚗 Jeu de Voiture</h1>
@@ -302,62 +271,37 @@ export default function App() {
             >
 
               <h1>⚙️ Paramètres</h1>
-              <div style={{fontSize: "20px", margin: "10px"}}>Nombre de colonnes</div>
-              <button onClick={() => {
+              <p style={{margin: "10px"}}>Nombre de colonnes</p>
+              <button className="columns" onClick={() => {
                 setCols(2);
                 <div>AAA</div>
-              }} style={{buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px"}}>2 colonnes
+              }}>2 colonnes
               </button>
-              <button onClick={() => setCols(3)}
-                      style={{buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px"}}>3
+              <button className="columns" onClick={() => setCols(3)}>3
                 colonnes
               </button>
               <div>
-                <p style={{margin: "10px"}}>Thême couleurs</p>
+                <p style={{margin: "10px"}}>Thème</p>
                 <div>
-                  <button onClick={() => setTheme("white")} style={{
-                    buttonStyle,
-                    backgroundColor: "white",
-                    borderBlockColor: "black",
-                    color: "black",
-                    marginInlineStart: "10px"
-                  }}>Clair
+                  <button className="light" onClick={() => setTheme("white")} >
+                    Clair
                   </button>
-                  <button onClick={() => setTheme("black")} style={{
-                    buttonStyle,
-                    backgroundColor: "black",
-                    borderBlockColor: "white",
-                    color: "white",
-                    marginInlineStart: "10px"
-                  }}>Sombre
+                  <button className="dark" onClick={() => setTheme("black")} >
+                    Sombre
                   </button>
                 </div>
               </div>
               <div>
-                <p>Theme SPRITE</p>
+                <p style={{margin: "10px"}}>Apparence des obstacles</p>
                 <div>
-                  <button onClick={() => setSprites("baby")} style={{
-                    buttonStyle,
-                    backgroundColor: "green",
-                    color: "white",
-                    marginInlineStart: "10px"
-                  }}>Bébés
+                  <button className="baby" onClick={() => setSprites("baby")} >
+                    Bébés
                   </button>
-                  <button onClick={() => setSprites("fire")}
-                          style={{
-                            buttonStyle,
-                            backgroundColor: "red",
-                            color: "white",
-                            marginInlineStart: "10px"
-                          }}>Flammes
+                  <button className="fire" onClick={() => setSprites("fire")} >
+                    Flammes
                   </button>
-                  <button onClick={() => setSprites("granma")}
-                          style={{
-                            buttonStyle,
-                            backgroundColor: "purple",
-                            color: "white",
-                            marginInlineStart: "10px"
-                          }}>Mamies
+                  <button className="granma" onClick={() => setSprites("granma")} >
+                    Mamies
                   </button>
                 </div>
               </div>
