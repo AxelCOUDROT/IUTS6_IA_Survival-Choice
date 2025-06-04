@@ -83,8 +83,8 @@ export default function App() {
       images.coin.src = essenceImg;
       images.pieton.src = flameImg;
     }else{
-      images.coin.src = mamieImg;
-      images.pieton.src = pointsImg;
+      images.coin.src = pointsImg;
+      images.pieton.src = mamieImg;
     }
 
 
