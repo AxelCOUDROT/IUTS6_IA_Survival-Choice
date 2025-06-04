@@ -7,10 +7,10 @@ import flameImg from "./assets/flamme.png"
 import mamieImg from "./assets/mamie.png";
 import pointsImg from "./assets/point.png"
 
-const WIDTH = 750;
-const HEIGHT = 600;
+const WIDTH = 512;
+const HEIGHT = 300;
 const COLS = 3;
-const ROWS = 4;
+const ROWS = 5;
 const CELL_HEIGHT = HEIGHT / ROWS;
 
 const buttonStyle = {
@@ -62,7 +62,8 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== "game") return;
-
+    setScore(0);
+    setScore_IA(0);
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
     const canvas_IA = canvasRefIA.current;
@@ -101,25 +102,25 @@ export default function App() {
         for (let y = 0; y < HEIGHT; y += 100) {
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x, y + 80);
+          ctx.lineTo(x, y + 100);
           ctx.stroke();
 
           ctx_IA.beginPath();
           ctx_IA.moveTo(x, y);
-          ctx_IA.lineTo(x, y + 80);
+          ctx_IA.lineTo(x, y + 100);
           ctx_IA.stroke();
         }
       }
     };
 
     const drawCar = () => {
-      let xPlayer = carColRef.current * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
+      let xPlayer = carColRef.current * CELL_WIDTH + (CELL_WIDTH - 66) / 2;
       let yPlayer = carRow * CELL_HEIGHT;
-      ctx.drawImage(car, xPlayer, yPlayer, 100, 100);
+      ctx.drawImage(car, xPlayer, yPlayer, 66, 66);
 
-      let xIA = carCol_IA * CELL_WIDTH + (CELL_WIDTH - 100) / 2;
+      let xIA = carCol_IA * CELL_WIDTH + (CELL_WIDTH - 66) / 2;
       let yIA = carRow_IA * CELL_HEIGHT;
-      ctx_IA.drawImage(car, xIA, yIA, 100, 100);
+      ctx_IA.drawImage(car, xIA, yIA, 66, 66);
     };
 
     const drawObstacles = () => {
@@ -130,38 +131,25 @@ export default function App() {
         const x = obs.col * CELL_WIDTH + (CELL_WIDTH - 75) / 2;
         const y = obs.row * CELL_HEIGHT;
 
-        const carRect = {
-          x: carColRef.current * CELL_WIDTH,
-          y: carRow * CELL_HEIGHT,
-        };
-        const carRect_IA = {
-          x: carCol_IA * CELL_WIDTH,
-          y: carRow_IA * CELL_HEIGHT,
-        };
+        const collidesPlayer = obs.col === carColRef.current && carRow === obs.row;
+        const collidesIA = obs.col === carCol_IA && obs.row === carRow_IA;
 
-        const obsRect = { x, y };
-
-        const collidesPlayer = carRect.x === obsRect.x && carRect.y === obsRect.y;
         if (collidesPlayer) {
-          localObstacles.splice(i, 1);
           setScore((prev) => prev + OBSTACLES[obs.type].value);
-          continue;
+        }
+        if (collidesIA) {
+          setScore_IA((prev) => prev + OBSTACLES[obs.type].value);
         }
 
-        const collidesIA = carRect_IA.x === obsRect.x && carRect_IA.y === obsRect.y;
-        if (collidesIA) {
-          localObstacles.splice(i, 1);
-          setScore_IA((prev) => prev + OBSTACLES[obs.type].value);
-          continue;
-        }
+
 
         if (obs.row >= ROWS) {
           localObstacles.splice(i, 1);
           continue;
         }
 
-        ctx.drawImage(images[obs.type], x, y, 75, 75);
-        ctx_IA.drawImage(images[obs.type], x, y, 75, 75);
+        ctx.drawImage(images[obs.type], x+12, y, 50, 50);
+        ctx_IA.drawImage(images[obs.type], x+12, y, 50, 50);
       }
     };
 
@@ -202,7 +190,7 @@ export default function App() {
   }, [screen, theme, sprites, numCol]);
 
   return (
-      <div className="App" style={{background: theme, minHeight: "100vh"}}>
+      <div className="App" style={{background: theme, minHeight: "100vh", width: "512px"}}>
         {screen === "menu" && (
             <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
               <h1>🚗 Jeu de Voiture</h1>
