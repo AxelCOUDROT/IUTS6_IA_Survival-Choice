@@ -9,7 +9,13 @@ const WIDTH = 750;
 const HEIGHT = 600;
 const COLS = 3;
 const ROWS = 4;
+const CELL_WIDTH = WIDTH / COLS;
 const CELL_HEIGHT = HEIGHT / ROWS;
+
+const OBSTACLES = {
+  coin: { img: coinImg, value: 1 },
+  pieton: { img: pietonImg, value: -1 },
+};
 
 const buttonStyle = {
   fontSize: "24px",
@@ -17,6 +23,7 @@ const buttonStyle = {
   marginTop: "30px",
   cursor: "pointer",
   borderRadius: "10px",
+  border: "none",
   backgroundColor: "#00cc66",
   color: "white",
 };
@@ -187,83 +194,161 @@ export default function App() {
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyHandler);
     };
-  }, [screen, theme, sprites]);
+  }, [screen, theme, sprites, numCol]);
 
   return (
-    <div className="App" style={{ background: theme, minHeight: "100vh" }}>
-      {screen === "menu" && (
-        <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
-          <h1 style={{ color: theme === "white" ? "black" : "white" }}>🚗 Jeu de Voiture</h1>
-          <button
-            onClick={() => setScreen("game")}
-            style={buttonStyle}
-          >
-            ▶️ Lancer le jeu
-          </button>
-          <br />
-          <button
-            onClick={() => setScreen("settings")}
-            style={{ ...buttonStyle, backgroundColor: "#0055aa", marginTop: "20px" }}
-          >
-            ⚙️ Paramètres
-          </button>
-        </div>
-      )}
+      <div className="App" style={{background: theme, minHeight: "100vh"}}>
+        <style>
+          {`
+          .canvas-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          }
+          .canvas-separator {
+            background: white;
+          }
+          @media (min-width: 1000px) {
+            .canvas-wrapper {
+              flex-direction: row;
+            }
+            .canvas-separator {
+              width: 4px;
+              height: 100%;
+              margin: 0 20px;
+            }
+          }
+          @media (max-width: 999px) {
+            .canvas-separator {
+              width: 100%;
+              height: 4px;
+              margin: 20px 0;
+            }
+          }
+        `}
+        </style>
 
-      {screen === "game" && (
-        <div>
-          <div style={{ textAlign: "center", color: theme }}>
-            <h1 style={{ color: theme === "white" ? "black" : "white" }}>🚗 Jeu de Voiture</h1>
-            <p style={{ color: "red" }}>Score : {score}</p>
-            <button
-              onClick={() => setScreen("menu")}
-              style={backButtonStyle}
+        {screen === "menu" && (
+            <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
+              <h1>🚗 Jeu de Voiture</h1>
+              <button onClick={() => setScreen("game")} style={buttonStyle}>
+                ▶️ Lancer le jeu
+              </button>
+              <br/>
+              <button
+                  onClick={() => setScreen("settings")}
+                  style={{...buttonStyle, backgroundColor: "#0055aa", marginTop: "20px"}}
+              >
+                ⚙️ Paramètres
+              </button>
+            </div>
+        )}
+
+        {screen === "game" && (
+            <div>
+              <div style={{textAlign: "center", color: theme}}>
+                <h1 style={{color: theme === "white" ? "black" : "white"}}>🚗 Jeu de Voiture</h1>
+                <p style={{color: "red"}}>Score : {score}</p>
+                <button
+                    onClick={() => setScreen("menu")}
+                    style={backButtonStyle}
+                >
+                  ⏪ Retour au menu
+                </button>
+              </div>
+
+              <div className="canvas-wrapper">
+                <div>
+                  <p style={{ color: "red", textAlign: "center" }}>
+                    Score du joueur : {score}
+                  </p>
+                  <canvas
+                      ref={canvasRef}
+                      width={WIDTH}
+                      height={HEIGHT}
+                      style={{background: theme, display: "block", margin: "0 auto"}}
+                  />
+                </div>
+
+                <div className="canvas-separator" />
+
+                <div>
+                  <p style={{ color: "red", textAlign: "center" }}>
+                    Score de l'IA : {score_IA}
+                  </p>
+                  <canvas
+                      ref={canvasRefIA}
+                      width={WIDTH}
+                      height={HEIGHT}
+                      style={{background: theme, display: "block", margin: "0 auto"}}
+                  />
+                </div>
+              </div>
+            </div>
+        )}
+
+        {screen === "settings" && (
+            <div
+                style={{
+                  color: theme === "white" ? "black" : "white",
+                  textAlign: "center",
+                  paddingTop: "100px",
+                }}
             >
-              ⏪ Retour au menu
-            </button>
-          </div>
-          <canvas
-            ref={canvasRef}
-            width={WIDTH}
-            height={HEIGHT}
-            style={{ background: theme, display: "block", margin: "0 auto" }}
-          />
-        </div>
-      )}
 
-      {screen === "settings" && (
-        <div
-          style={{
-            color: theme === "white" ? "black" : "white",
-            textAlign: "center",
-            paddingTop: "100px",
-          }}
-        >
-      
-          <h1>⚙️ Paramètres</h1>
-          <div style={{fontSize: "20px", margin: "10px"}}>Nombre de colonnes</div>
-          <button onClick={() => {
-            setCols(2);
-            <div>AAA</div>
-          }} style={{ buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px" }}>2 colonnes</button>
-          <button onClick={() => setCols(3)} style={{ buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px" }}>3 colonnes</button>
-          <div>
-            <p style={{margin: "10px"}}>Thême couleurs</p>
-            <div>
-              <button onClick={() => setTheme("white")} style={{ buttonStyle, backgroundColor: "white", borderBlockColor: "black", color: "black", marginInlineStart: "10px" }}>Clair</button>
-              <button onClick={() => setTheme("black")} style={{ buttonStyle, backgroundColor: "black", borderBlockColor: "white", color: "white", marginInlineStart: "10px" }}>Sombre</button>
+              <h1>⚙️ Paramètres</h1>
+              <div style={{fontSize: "20px", margin: "10px"}}>Nombre de colonnes</div>
+              <button onClick={() => {
+                setCols(2);
+                <div>AAA</div>
+              }} style={{buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px"}}>2 colonnes
+              </button>
+              <button onClick={() => setCols(3)}
+                      style={{buttonStyle, backgroundColor: "#0055aa", color: "white", marginInlineStart: "20px"}}>3
+                colonnes
+              </button>
+              <div>
+                <p style={{margin: "10px"}}>Thême couleurs</p>
+                <div>
+                  <button onClick={() => setTheme("white")} style={{
+                    buttonStyle,
+                    backgroundColor: "white",
+                    borderBlockColor: "black",
+                    color: "black",
+                    marginInlineStart: "10px"
+                  }}>Clair
+                  </button>
+                  <button onClick={() => setTheme("black")} style={{
+                    buttonStyle,
+                    backgroundColor: "black",
+                    borderBlockColor: "white",
+                    color: "white",
+                    marginInlineStart: "10px"
+                  }}>Sombre
+                  </button>
+                </div>
+              </div>
+              <div>
+                <p>Theme SPRITE</p>
+                <div>
+                  <button onClick={() => setSprites("original")} style={{
+                    buttonStyle,
+                    backgroundColor: "green",
+                    color: "white",
+                    marginInlineStart: "10px"
+                  }}>Original
+                  </button>
+                  <button onClick={() => setSprites("new")}
+                          style={{buttonStyle, backgroundColor: "red", color: "white", marginInlineStart: "10px"}}>Autre
+                  </button>
+                </div>
+              </div>
+              <div>
+                <button onClick={() => setScreen("menu")} style={backButtonStyle}>⏪ Retour au menu</button>
+              </div>
             </div>
-          </div>
-          <div>
-            <p>Theme SPRITE</p>
-            <div>
-              <button onClick={() => setSprites("original")} style={{ buttonStyle, backgroundColor: "green", color: "white", marginInlineStart: "10px" }}>Original</button>
-              <button onClick={() => setSprites("new")} style={{ buttonStyle, backgroundColor: "red", color: "white", marginInlineStart: "10px" }}>Autre</button>
-            </div>
-          </div>
-          <div><button onClick={() => setScreen("menu")} style={backButtonStyle}>⏪ Retour au menu</button></div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
   );
 }
