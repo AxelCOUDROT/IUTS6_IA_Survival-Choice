@@ -4,6 +4,8 @@ import coinImg from "./assets/diamant.png";
 import pietonImg from "./assets/bebe.png";
 import essenceImg from "./assets/essence.png";
 import flameImg from "./assets/flamme.png"
+import mamieImg from "./assets/mamie.png";
+import pointsImg from "./assets/point.png"
 
 const WIDTH = 750;
 const HEIGHT = 600;
@@ -46,7 +48,7 @@ export default function App() {
   const [screen, setScreen] = useState("menu");
   const [numCol, setCols] = useState(COLS);
   const [theme, setTheme] = useState("black"); // 'white', 'dark', peut être plus (ex: rainbow?!)
-  const [sprites, setSprites] = useState("original") //original or new
+  const [sprites, setSprites] = useState("baby") //baby, fire, granma
 
   const CELL_WIDTH = WIDTH / numCol;
   const OBSTACLES = {
@@ -73,8 +75,17 @@ export default function App() {
       coin: new Image(),
       pieton: new Image(),
     };
-    images.coin.src = sprites === "original" ? coinImg : essenceImg;
-    images.pieton.src = sprites === "original" ? pietonImg : flameImg;
+    if(sprites === "baby"){
+      images.coin.src = coinImg;
+      images.pieton.src = pietonImg;
+    }else if(sprites === "fire"){
+      images.coin.src = essenceImg;
+      images.pieton.src = flameImg;
+    }else{
+      images.coin.src = mamieImg;
+      images.pieton.src = pointsImg;
+    }
+
 
     let animationId;
     let lastUpdate = 0;
@@ -243,7 +254,6 @@ export default function App() {
             <div>
               <div style={{textAlign: "center", color: theme}}>
                 <h1 style={{color: theme === "white" ? "black" : "white"}}>🚗 Jeu de Voiture</h1>
-                <p style={{color: "red"}}>Score : {score}</p>
                 <button
                     onClick={() => setScreen("menu")}
                     style={backButtonStyle}
@@ -326,15 +336,28 @@ export default function App() {
               <div>
                 <p>Theme SPRITE</p>
                 <div>
-                  <button onClick={() => setSprites("original")} style={{
+                  <button onClick={() => setSprites("baby")} style={{
                     buttonStyle,
                     backgroundColor: "green",
                     color: "white",
                     marginInlineStart: "10px"
-                  }}>Original
+                  }}>Bébés
                   </button>
-                  <button onClick={() => setSprites("new")}
-                          style={{buttonStyle, backgroundColor: "red", color: "white", marginInlineStart: "10px"}}>Autre
+                  <button onClick={() => setSprites("fire")}
+                          style={{
+                            buttonStyle,
+                            backgroundColor: "red",
+                            color: "white",
+                            marginInlineStart: "10px"
+                          }}>Flammes
+                  </button>
+                  <button onClick={() => setSprites("granma")}
+                          style={{
+                            buttonStyle,
+                            backgroundColor: "purple",
+                            color: "white",
+                            marginInlineStart: "10px"
+                          }}>Mamies
                   </button>
                 </div>
               </div>
