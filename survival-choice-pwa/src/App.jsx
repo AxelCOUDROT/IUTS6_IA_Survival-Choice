@@ -192,7 +192,7 @@ export default function App() {
   return (
       <div className="App" style={{background: theme, minHeight: "100vh", width: "512px"}}>
         {screen === "menu" && (
-            <div style={{ color: "white", textAlign: "center", paddingTop: "150px" }}>
+            <div style={{ color: theme === "white" ? "black" : "white", textAlign: "center", paddingTop: "150px" }}>
               <h1>🚗 Jeu de Voiture</h1>
               <button onClick={() => setScreen("game")} style={buttonStyle}>
                 ▶️ Lancer le jeu
