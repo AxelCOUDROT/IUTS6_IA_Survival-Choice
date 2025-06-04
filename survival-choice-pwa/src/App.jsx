@@ -9,13 +9,7 @@ const WIDTH = 750;
 const HEIGHT = 600;
 const COLS = 3;
 const ROWS = 4;
-const CELL_WIDTH = WIDTH / COLS;
 const CELL_HEIGHT = HEIGHT / ROWS;
-
-const OBSTACLES = {
-  coin: { img: coinImg, value: 1 },
-  pieton: { img: pietonImg, value: -1 },
-};
 
 const buttonStyle = {
   fontSize: "24px",
@@ -80,7 +74,7 @@ export default function App() {
       pieton: new Image(),
     };
     images.coin.src = sprites === "original" ? coinImg : essenceImg;
-    images.pieton.src = sprites === "original" ? pietonImg : flameImg; ;
+    images.pieton.src = sprites === "original" ? pietonImg : flameImg;
 
     let animationId;
     let lastUpdate = 0;
@@ -89,7 +83,7 @@ export default function App() {
     const drawDashedLines = () => {
       ctx.strokeStyle = theme === "white" ? "black" : "white";
       ctx.lineWidth = 2;
-      ctx_IA.strokeStyle = "white";
+      ctx_IA.strokeStyle = theme === "white" ? "black" : "white";
       ctx_IA.lineWidth = 2;
       for (let i = 1; i < numCol; i++) {
         let x = i * CELL_WIDTH;
