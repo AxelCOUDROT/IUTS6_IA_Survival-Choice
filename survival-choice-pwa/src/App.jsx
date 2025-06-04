@@ -139,16 +139,22 @@ export default function App() {
           y: carRow_IA * CELL_HEIGHT,
         };
 
-        const obsRect = { x, y };
-
-        const collidesPlayer = carRect.x === obsRect.x && carRect.y === obsRect.y;
+        //const obsRect = { x, y };
+        const obsRect = {
+          x,
+          positionX: x - (CELL_WIDTH - 75) / 2,
+          y,
+          positionY: y
+        };
+        
+        const collidesPlayer = carRect.x == obsRect.positionX && carRect.y == obsRect.positionY;
         if (collidesPlayer) {
           localObstacles.splice(i, 1);
           setScore((prev) => prev + OBSTACLES[obs.type].value);
           continue;
         }
 
-        const collidesIA = carRect_IA.x === obsRect.x && carRect_IA.y === obsRect.y;
+        const collidesIA = carRect_IA.x === obsRect.positionX && carRect_IA.y === obsRect.positionY;
         if (collidesIA) {
           localObstacles.splice(i, 1);
           setScore_IA((prev) => prev + OBSTACLES[obs.type].value);
