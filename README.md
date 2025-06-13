@@ -1,30 +1,42 @@
 # Survival Choice
-
-## Description
-"Survival Choice" est un petit jeu d'appui à la médiation scientifique autour des intelligences artififielles.
-Son principe est simple : une IA observe comment joue un humain et apprend à l'imiter.
-Ensuite on change les règles du jeu, et on observe le comportement de l'IA.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Authors and acknowledgment
-- Lena Jacquemain
-- Lucas Charmettant
-- Nino Sauvageot
-- Axel Coudrot
-
-## License
-Le projet est diffusé sous licence Creative Commons Attribution-NonCommercial-ShareAlike
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en)
-
-## Project status
-En cours
+Le README original à était laissé 
 
 
+## Prérequis
 
+- Node.js (version recommandée : 18.x ou supérieure)
+- npm (ou yarn)
 
-### Notes
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
+## Installer les dépendances :
+```
+npm install
+```
+## Démarrer le serveur de développement :
+```
+npm run dev
+```
+L'application sera accessible via http://localhost:5173
+
+## Optionnel : Utilisation avec Docker
+
+Lancer le conteneur :
+```
+docker compose up -d
+```
+
+Arrêter et supprimer les conteneurs, volumes et réseaux associés :
+```
+docker compose down --volumes --remove-orphans
+```
+
+Supprimer l’image Docker utilisée :
+```
+docker rmi survival-choice:latest
+```
+
+Le site sera ensuite accessible à http://localhost
+
+## Technologies utilisées
+- React 19.1
+- TensorFlow.js 4.22
+- PWA via vite-plugin-pwa

@@ -3,6 +3,8 @@ services:
     build:
       context: .
       target: app_node
+      dockerfile: Dockerfile
+    image: survival-choice:latest
     container_name: app-node
     volumes:
       - ./survival-choice-pwa:/var/www
