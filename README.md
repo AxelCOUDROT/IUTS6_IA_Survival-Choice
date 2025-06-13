@@ -1,6 +1,11 @@
 # Survival Choice
-Le README original à était laissé 
+Le README original à été laissé 
 
+## Auteurs
+- Lena Jacquemain
+- Lucas Charmettant
+- Nino Sauvageot
+- Axel Coudrot
 
 ## Prérequis
 
